@@ -1,0 +1,43 @@
+[
+  {
+    "id": "operator",
+    "name": "Operador",
+    "plural": "Operadores",
+    "art": "worker_operator",
+    "cost": 300,
+    "growth": 1.5,
+    "slots": 5,
+    "output": 0.1
+  },
+  {
+    "id": "technician",
+    "name": "Técnico",
+    "plural": "Técnicos",
+    "art": "worker_technician",
+    "cost": 150,
+    "growth": 1.5,
+    "slots": 3,
+    "speed": 0.04
+  },
+  {
+    "id": "engineer",
+    "name": "Engenheiro",
+    "plural": "Engenheiros",
+    "art": "worker_engineer",
+    "cost": 20000,
+    "growth": 1.6,
+    "slots": 3,
+    "crit": 0.02
+  },
+  {
+    "id": "supervisor",
+    "name": "Supervisor",
+    "plural": "Supervisores",
+    "art": "worker_supervisor",
+    "cost": 50000,
+    "growth": 1.8,
+    "slots": 2,
+    "output": 0.05,
+    "discount": 0.03
+  }
+]

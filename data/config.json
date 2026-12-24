@@ -1,5 +1,99 @@
 {
   "seed": 1,
-  "volume": { "value": 0.5, "min": 0, "max": 1, "step": 0.05 },
-  "speed": { "value": 90, "min": 20, "max": 240, "step": 5 }
+  "volume": {
+    "value": 0.4,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+  },
+  "screw_price": {
+    "value": 1,
+    "min": 0.1,
+    "max": 10,
+    "step": 0.1
+  },
+  "tap_screws": {
+    "value": 1,
+    "min": 0,
+    "max": 20,
+    "step": 1
+  },
+  "tap_share": {
+    "value": 0.03,
+    "min": 0,
+    "max": 0.5,
+    "step": 0.01
+  },
+  "milestone_mult": {
+    "value": 2,
+    "min": 1,
+    "max": 5,
+    "step": 0.25
+  },
+  "milestone_1": {
+    "value": 25,
+    "min": 5,
+    "max": 100,
+    "step": 5
+  },
+  "milestone_2": {
+    "value": 100,
+    "min": 20,
+    "max": 1000,
+    "step": 10
+  },
+  "milestone_3": {
+    "value": 500,
+    "min": 100,
+    "max": 5000,
+    "step": 50
+  },
+  "milestone_4": {
+    "value": 2000,
+    "min": 500,
+    "max": 20000,
+    "step": 100
+  },
+  "milestone_5": {
+    "value": 10000,
+    "min": 2000,
+    "max": 100000,
+    "step": 1000
+  },
+  "milestone_6": {
+    "value": 50000,
+    "min": 10000,
+    "max": 1000000,
+    "step": 10000
+  },
+  "crit_mult": {
+    "value": 3,
+    "min": 1,
+    "max": 20,
+    "step": 0.5
+  },
+  "crit_seconds": {
+    "value": 1,
+    "min": 0.25,
+    "max": 10,
+    "step": 0.25
+  },
+  "away_share": {
+    "value": 0.5,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+  },
+  "away_hours": {
+    "value": 8,
+    "min": 0,
+    "max": 48,
+    "step": 1
+  },
+  "autosave_seconds": {
+    "value": 10,
+    "min": 1,
+    "max": 120,
+    "step": 1
+  }
 }

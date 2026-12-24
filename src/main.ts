@@ -1,164 +1,131 @@
-// The page: screen, input, sound, scenes and the loop, drawn with Phaser. The rules are in
-// game/rules.ts; what the checks drive is in hook.ts. Phaser runs its own loop and time; with
-// ?manual=1 its loop sleeps, and window.game.step() moves it one step at a time.
-
+// The page: loads the art, starts Phaser, and joins input, time and the save to the screens. The
+// rules are in game/, the screens in ui/, and what the checks drive is in hook.ts. With
+// ?manual=1 Phaser's loop sleeps, and window.game.step() moves it one step at a time.
 import * as Phaser from 'phaser';
-import config from '../data/config.json';
-import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
-import { audioContext, clock, install, manual, params, seedFrom } from './hook';
+import headFont from '../assets/fonts/archivo_black.ttf?url';
+import bodyFont from '../assets/fonts/barlow_condensed_bold.ttf?url';
+import { DEFAULT_SEED, loadData } from './game/data';
+import { Factory } from './game/factory';
+import { makeRng } from './game/rng';
+import { decode, encode } from './game/save';
+import { clock, install, manual, params, seedFrom } from './hook';
+import { BODY, HEAD, Painter } from './ui/painter';
+import { Screens } from './ui/screens';
+import { Sound } from './ui/sound';
 
-// ---- Values: data/config.json holds every tuning value ----------------------------------
-const tuning: Tuning = { speed: config.speed.value };
-const W = FIELD.w, H = FIELD.h;
-const FONT = 'sans-serif';
-const TITLE = document.title;
-const CONTROLS = ['Arrows: move', 'P: pause', 'M: mute'];
+const W = 1080, H = 1920, STEP = 1 / 60;
+const DRAG = 12; // a finger that moves less than this, in screen pixels, is a tap
+const AWAY_NOTICE = 60; // seconds away before the game says so
+const SAVE_KEY = 'tiny-factory-empire';
+const keeps = !manual || params.get('save') === '1'; // a check touches the save only when it asks to
 
-// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
-// The page's own key events, not Phaser's keyboard plugin, so window.game.press() and a
-// player's key reach the game the same way.
-const down = new Set<string>(), hit = new Set<string>();
-const pressed = (code: string): boolean => hit.has(code); // true for one step after the key goes down
-addEventListener('keydown', e => {
-  startAudio();
-  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
-  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+const art = Object.entries(import.meta.glob<string>('../assets/art/*.png', { eager: true, query: '?url', import: 'default' }))
+  .map(([path, url]) => [path.split('/').pop()!.replace('.png', ''), url] as const);
+const data = loadData(), sound = new Sound(data.tuning.volume);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const newFactory = (): Factory => new Factory(data, makeRng(seedFrom(DEFAULT_SEED)));
+let factory = newFactory(), screens: Screens;
+
+// ---- The save: this browser only; a private window may refuse it, and play goes on ---------
+const stored = () => { if (!keeps) return null; try { return decode(localStorage.getItem(SAVE_KEY), data); } catch { return null; } };
+function store(): void { if (keeps && screens && screens.scene !== 'title') try { localStorage.setItem(SAVE_KEY, encode(factory.state, Date.now())); } catch { /* unsaved */ } }
+function wasAway(since: number): void {
+  const seconds = Math.max(0, (Date.now() - since) / 1000), coins = factory.away(seconds);
+  if (seconds > AWAY_NOTICE) screens.showAway(Math.min(seconds, data.tuning.away_hours * 3600), coins);
+}
+function start(fresh: boolean): void {
+  const save = fresh ? null : stored(); factory = newFactory(); if (save) factory.state = save.state;
+  screens.show(factory); if (save) wasAway(save.at);
+  store();
+}
+let hiddenAt = 0, saveIn = data.tuning.autosave_seconds;
+document.addEventListener('visibilitychange', () => {
+  if (manual) return;
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); store(); }
+  else if (hiddenAt) { if (screens?.scene === 'play') wasAway(hiddenAt); hiddenAt = 0; lastFrame = clock.now(); }
 });
-addEventListener('keyup', e => down.delete(e.code));
-addEventListener('pointerup', () => startAudio()); // a touch's pointerdown does not count as a gesture
-addEventListener('blur', () => down.clear());
 
-// ---- Sound: started on the first gesture, scheduled on the audio clock, mute on M --------
-// Plain Web Audio, so a check can inject window.GAME_AUDIO; Phaser's own sound is off.
-let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
-function startAudio(): void {
-  if (!audio) {
-    const ac = audioContext();
-    const out = ac.createGain(); out.gain.value = muted ? 0 : config.volume.value;
-    out.connect(ac.destination); audio = { ac, out };
-  }
-  if (audio.ac.state === 'suspended') void audio.ac.resume();
-}
-function setMuted(m: boolean): void { muted = m; if (audio) audio.out.gain.value = m ? 0 : config.volume.value; }
-function tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.3): void {
-  if (!audio || muted) return;
-  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
-}
+// ---- Input: keys by position (event.code); fingers and mouse from the canvas ---------------
+const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+const hit = new Set<string>();
+const point = (e: MouseEvent): [number, number] => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+addEventListener('keydown', e => {
+  sound.start(); if (!e.repeat) hit.add(e.code);
+  if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+});
+const fingers = new Map<number, { x: number; y: number; last: number; moved: boolean; used: boolean }>();
+canvas.addEventListener('pointerdown', e => {
+  if (e.button || !screens) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, last: e.clientY, moved: false, used: screens.down(...point(e)) });
+});
+canvas.addEventListener('pointermove', e => {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  if (!f.moved && Math.hypot(e.clientX - f.x, e.clientY - f.y) > DRAG) f.moved = true;
+  if (f.moved) { screens.drag((e.clientY - f.last) * H / canvas.getBoundingClientRect().height); f.last = e.clientY; }
+});
+canvas.addEventListener('pointerup', e => {
+  sound.start(); // a touch's pointerdown does not count as a gesture
+  const f = fingers.get(e.pointerId); fingers.delete(e.pointerId); if (f && !f.moved && !f.used) screens.click(...point(e));
+});
+canvas.addEventListener('pointercancel', e => fingers.delete(e.pointerId));
+canvas.addEventListener('wheel', e => { e.preventDefault(); screens?.drag(-e.deltaY * (e.deltaMode ? 40 : 1) * 1.5); }, { passive: false });
 
-// ---- Scenes: the game's own (title, play, pause), drawn by one Phaser scene ------------------
-let scene = '', state: State = newState(), rng = makeRng(seedFrom(config.seed));
-function reset(): void {
-  rng = makeRng(seedFrom(config.seed)); // every gameplay random call reads rng(), never Math.random
-  state = newState();
-}
-const scenes: Record<string, { update(dt: number): void }> = {
-  title: { update() { if (pressed('Enter') || pressed('Space')) { reset(); tone(440, 0.1); scene = 'play'; } } },
-  play: {
-    update(dt) {
-      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
-      const dx = (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0);
-      const dy = (down.has('ArrowDown') ? 1 : 0) - (down.has('ArrowUp') ? 1 : 0);
-      update(state, { dx, dy }, tuning, dt);
-    },
-  },
-  pause: { update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; } },
-};
+// ---- The loop ---------------------------------------------------------------------------------
 function step(): void {
-  if (pressed('KeyM')) setMuted(!muted);
-  scenes[scene].update(STEP);
-  hit.clear();
+  screens.update(STEP, code => hit.has(code)); hit.clear();
+  if ((saveIn -= STEP) <= 0) { saveIn = data.tuning.autosave_seconds; store(); }
 }
-
 class Game extends Phaser.Scene {
-  private square!: Phaser.GameObjects.Rectangle;
-  private score!: Phaser.GameObjects.Text;
-  private menu!: Phaser.GameObjects.Container;
-  private paused!: Phaser.GameObjects.Text;
   private acc = 0;
   constructor() { super('game'); }
 
   create(): void {
-    const label = (x: number, y: number, s: string, size: number, c = '#fff') =>
-      this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color: c }).setOrigin(0.5);
-    this.square = this.add.rectangle(0, 0, FIELD.size, FIELD.size, 0x44ccff).setOrigin(0);
-    this.score = this.add.text(8, 4, '', { fontFamily: FONT, fontSize: '8px', color: '#fff' });
-    this.menu = this.add.container(0, 0, [
-      label(W / 2, H / 3, TITLE, 16),
-      ...CONTROLS.map((c, i) => label(W / 2, H / 2 + i * 11, c, 8, '#ccc')),
-      label(W / 2, H - 16, 'Enter to start', 8),
-    ]);
-    this.paused = label(W / 2, H / 2, 'Paused', 12);
-    this.draw();
-    if (manual) this.game.loop.sleep(); // ?manual=1: only window.game.step() moves the game
+    for (const [key, image] of loaded) this.textures.addImage(key, image);
+    screens = new Screens(factory, new Painter(this), sound, { hasSave: () => stored() !== null, start }, calm);
+    if (params.get('scene') === 'play') start(true);
+    screens.draw(); if (manual) this.game.loop.sleep(); // ?manual=1: only window.game.step() moves the game
     install(hook);
   }
-
   // Phaser calls this every frame with its own time; delta is in milliseconds.
   update(_time: number, delta: number): void {
     lastFrame = clock.now();
-    if (manual) { if (stepping) step(); } // each window.game.step() is one Phaser frame of exactly STEP
+    if (manual) { for (; steps > 0; steps--) step(); }
     else {
       this.acc += Math.min(delta / 1000, 0.25); // a stall never fast-forwards the game
       while (this.acc >= STEP) { step(); this.acc -= STEP; }
     }
-    this.draw();
-  }
-
-  draw(): void {
-    this.square.setPosition(Math.round(state.x), Math.round(state.y)).setVisible(scene !== 'title');
-    this.score.setText(`${state.score}`).setVisible(scene !== 'title');
-    this.menu.setVisible(scene === 'title');
-    this.paused.setVisible(scene === 'pause');
+    screens.draw();
   }
 }
 
-function hasWebGL(): boolean {
-  const c = document.createElement('canvas');
-  return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
-}
+// window.game.step(n): n steps of the game in one of Phaser's frames; with draw false, no frame.
+let phaserTime = 0, lastFrame = clock.now(), steps = 0;
+const hook = {
+  get scene() { return screens.scene; },
+  get state() { return factory.state; },
+  get events() { return screens.log; },
+  press(code: string) { hit.add(code); },
+  hold(code: string, on: boolean) { if (on) hit.add(code); }, // no key is held in this game
+  step(n = 1, draw = true) { if (!draw) { while (n-- > 0) step(); return; } steps = n; phaserTime += STEP * 1000; game.step(phaserTime, STEP * 1000); },
+};
 
-reset();
-const asked = params.get('scene');
-scene = asked && asked in scenes ? asked : 'title';
+async function load(url: string): Promise<HTMLImageElement> { const im = new Image(); im.src = url; await im.decode(); return im; }
+async function font(name: string, url: string): Promise<void> { document.fonts.add(await new FontFace(name, `url(${url})`).load()); }
+const [loaded] = await Promise.all([
+  Promise.all(art.map(async ([key, url]) => [key.replace(/_ph$/, ''), await load(url)] as const)), font(HEAD, headFont), font(BODY, bodyFont),
+]);
 const game = new Phaser.Game({
   // Given the page's canvas, Phaser needs its renderer named: WebGL where the browser has it.
-  type: hasWebGL() ? Phaser.WEBGL : Phaser.CANVAS,
-  canvas: document.querySelector<HTMLCanvasElement>('#game')!,
-  width: W,
-  height: H,
-  backgroundColor: '#000000',
-  pixelArt: true, // pixel looks: no smoothing; set false otherwise
+  type: document.createElement('canvas').getContext('webgl2') ? Phaser.WEBGL : Phaser.CANVAS,
+  canvas, width: W, height: H, backgroundColor: '#030814',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  input: { keyboard: false },
-  audio: { noAudio: true },
-  banner: false,
-  scene: [Game],
+  input: { keyboard: false, mouse: false, touch: false }, audio: { noAudio: true }, banner: false, scene: [Game],
 });
-
-// window.game.step(): Phaser's own frame, with Phaser's time moved on by exactly one STEP.
-let phaserTime = 0, lastFrame = clock.now(), stepping = false; // stepping: a frame window.game.step() asked for
-const hook = {
-  get scene() { return scene; },
-  get state() { return state; },
-  press(code: string) { hit.add(code); },
-  hold(code: string, on: boolean) { if (on) down.add(code); else down.delete(code); },
-  // Phaser draws on every frame it runs, so draw=false is not separate here.
-  step(n = 1) {
-    stepping = true;
-    try { for (let i = 0; i < n; i++) { phaserTime += STEP * 1000; game.step(phaserTime, STEP * 1000); } }
-    finally { stepping = false; }
-  },
-};
 
 // A headless browser on a time budget runs timers but almost no animation frames, so a
 // screenshot after its wait would show the first frame. A timer runs one of Phaser's frames
 // when none has come for 100 ms on a visible page; a hidden tab stays paused.
 if (!manual) setInterval(() => {
   const now = clock.now();
-  if (game.isBooted && document.visibilityState === 'visible' && now - lastFrame > 0.1) {
-    game.step(now * 1000, (now - lastFrame) * 1000);
-  }
+  if (game.isBooted && document.visibilityState === 'visible' && now - lastFrame > 0.1) game.step(now * 1000, (now - lastFrame) * 1000);
 }, 50);

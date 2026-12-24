@@ -1,0 +1,177 @@
+[
+  {
+    "id": "basic",
+    "name": "Produção Básica",
+    "cost": 0,
+    "bonus": {
+      "kind": "sector_output",
+      "value": 0.1
+    },
+    "machines": [
+      "press",
+      "cutter"
+    ],
+    "missions": [
+      {
+        "type": "sold",
+        "goal": 3000
+      },
+      {
+        "type": "total",
+        "goal": 10,
+        "machine": "cutter"
+      },
+      {
+        "type": "hired",
+        "goal": 2
+      }
+    ]
+  },
+  {
+    "id": "mechanical",
+    "name": "Setor Mecânico",
+    "cost": 5000,
+    "bonus": {
+      "kind": "sector_output",
+      "value": 0.15
+    },
+    "machines": [
+      "motor",
+      "conveyor"
+    ],
+    "missions": [
+      {
+        "type": "sold",
+        "goal": 2000000
+      },
+      {
+        "type": "total",
+        "goal": 40,
+        "machine": "motor"
+      },
+      {
+        "type": "total",
+        "goal": 4,
+        "machine": "conveyor"
+      }
+    ]
+  },
+  {
+    "id": "automation",
+    "name": "Setor de Automação",
+    "cost": 2000000,
+    "bonus": {
+      "kind": "global_output",
+      "value": 0.1,
+      "crit": 0.05
+    },
+    "machines": [
+      "arm",
+      "drone"
+    ],
+    "missions": [
+      {
+        "type": "sold",
+        "goal": 1000000000
+      },
+      {
+        "type": "total",
+        "goal": 30,
+        "machine": "arm"
+      },
+      {
+        "type": "total",
+        "goal": 5,
+        "machine": "drone"
+      }
+    ]
+  },
+  {
+    "id": "technology",
+    "name": "Setor Tecnológico",
+    "cost": 1000000000,
+    "bonus": {
+      "kind": "global_output",
+      "value": 0.2
+    },
+    "machines": [
+      "chip",
+      "robot"
+    ],
+    "missions": [
+      {
+        "type": "sold",
+        "goal": 1000000000000
+      },
+      {
+        "type": "total",
+        "goal": 30,
+        "machine": "chip"
+      },
+      {
+        "type": "total",
+        "goal": 5,
+        "machine": "robot"
+      }
+    ]
+  },
+  {
+    "id": "aerospace",
+    "name": "Setor Aeroespacial",
+    "cost": 1000000000000,
+    "bonus": {
+      "kind": "away",
+      "value": 0.25
+    },
+    "machines": [
+      "rocket",
+      "satellite"
+    ],
+    "missions": [
+      {
+        "type": "sold",
+        "goal": 1000000000000000
+      },
+      {
+        "type": "total",
+        "goal": 25,
+        "machine": "rocket"
+      },
+      {
+        "type": "total",
+        "goal": 5,
+        "machine": "satellite"
+      }
+    ]
+  },
+  {
+    "id": "quantum",
+    "name": "Setor Quântico",
+    "cost": 1000000000000000,
+    "bonus": {
+      "kind": "global_output",
+      "value": 0.5,
+      "speed": 0.1
+    },
+    "machines": [
+      "quantum",
+      "antimatter"
+    ],
+    "missions": [
+      {
+        "type": "sold",
+        "goal": 1000000000000000000
+      },
+      {
+        "type": "total",
+        "goal": 25,
+        "machine": "quantum"
+      },
+      {
+        "type": "total",
+        "goal": 5,
+        "machine": "antimatter"
+      }
+    ]
+  }
+]

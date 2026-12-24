@@ -1,0 +1,161 @@
+[
+  {
+    "id": "dora",
+    "name": "Dora Prensa",
+    "rarity": "common",
+    "effect": {
+      "kind": "machine_output",
+      "value": 0.25
+    },
+    "source": {
+      "type": "sector",
+      "goal": 1
+    }
+  },
+  {
+    "id": "tito",
+    "name": "Tito Torque",
+    "rarity": "common",
+    "effect": {
+      "kind": "machine_output",
+      "value": 0.25
+    },
+    "source": {
+      "type": "taps",
+      "goal": 150
+    }
+  },
+  {
+    "id": "bia",
+    "name": "Bia Bobina",
+    "rarity": "common",
+    "effect": {
+      "kind": "machine_output",
+      "value": 0.25
+    },
+    "source": {
+      "type": "hired",
+      "goal": 12
+    }
+  },
+  {
+    "id": "leo",
+    "name": "Léo Lote",
+    "rarity": "common",
+    "effect": {
+      "kind": "machine_output",
+      "value": 0.25
+    },
+    "source": {
+      "type": "total",
+      "goal": 1000,
+      "machine": "cutter"
+    }
+  },
+  {
+    "id": "nina",
+    "name": "Nina Norma",
+    "rarity": "rare",
+    "effect": {
+      "kind": "sector_output",
+      "value": 0.5
+    },
+    "source": {
+      "type": "sector",
+      "goal": 2
+    }
+  },
+  {
+    "id": "caio",
+    "name": "Caio Cadeia",
+    "rarity": "rare",
+    "effect": {
+      "kind": "sector_output",
+      "value": 0.5
+    },
+    "source": {
+      "type": "total",
+      "goal": 300,
+      "machine": "motor"
+    }
+  },
+  {
+    "id": "iara",
+    "name": "Iara Ímã",
+    "rarity": "rare",
+    "effect": {
+      "kind": "sector_output",
+      "value": 0.5
+    },
+    "source": {
+      "type": "sector",
+      "goal": 4
+    }
+  },
+  {
+    "id": "otto",
+    "name": "Otto Órbita",
+    "rarity": "rare",
+    "effect": {
+      "kind": "sector_output",
+      "value": 0.5
+    },
+    "source": {
+      "type": "hired",
+      "goal": 60
+    }
+  },
+  {
+    "id": "vera",
+    "name": "Vera Vantagem",
+    "rarity": "epic",
+    "effect": {
+      "kind": "sector_discount",
+      "value": 0.15
+    },
+    "source": {
+      "type": "sector",
+      "goal": 3
+    }
+  },
+  {
+    "id": "raul",
+    "name": "Raul Risco",
+    "rarity": "epic",
+    "effect": {
+      "kind": "sector_crit",
+      "value": 0.1
+    },
+    "source": {
+      "type": "crits",
+      "goal": 300
+    }
+  },
+  {
+    "id": "alma",
+    "name": "Alma Atômica",
+    "rarity": "legendary",
+    "effect": {
+      "kind": "cascade",
+      "value": 0.05
+    },
+    "source": {
+      "type": "sector",
+      "goal": 5
+    }
+  },
+  {
+    "id": "zeca",
+    "name": "Zeca Zero",
+    "rarity": "legendary",
+    "effect": {
+      "kind": "auto_buy",
+      "value": 0.1
+    },
+    "source": {
+      "type": "total",
+      "goal": 40,
+      "machine": "rocket"
+    }
+  }
+]

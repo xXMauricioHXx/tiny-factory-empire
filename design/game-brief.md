@@ -9,7 +9,7 @@ Respostas 1 a 8 (moedas, toque, sensação, tamanho da cadeia, outros sistemas, 
 
 **Genre:** idle / incremental
 
-**Controls:** toque ou clique em tudo; teclas 1 a 4 compram, espaço prensa um parafuso *(guessed)*
+**Controls:** toque ou clique em tudo, teclas 1 e 2 compram no setor à vista, espaço prensa um parafuso, Q W E R trocam de aba e as setas trocam de setor *(guessed)*
 
 **Question:** gastar máquinas de baixo para comprar a de cima é uma escolha interessante por 10 minutos? *(guessed)*
 
@@ -36,7 +36,7 @@ Por volta de 3 minutos, só comprar prensas deixa de compensar. Subir na cadeia 
 - Cumprir missões, liberar o próximo setor e repetir
 
 ## Goal & fail state
-- Vence ao completar o Setor Mecânico, em cerca de 10 minutos; depois pode continuar jogando. Não há derrota. *(provisional)*
+- Vence ao completar o Setor Quântico, o sexto; depois pode continuar jogando. (No protótipo: o Setor Mecânico, em cerca de 10 minutos.) Não há derrota. *(provisional)*
 
 ## Features
 - [x] Cadeia de 4 máquinas: Prensa, Cortadora, Montadora de Motores, Montadora de Esteiras
@@ -47,10 +47,18 @@ Por volta de 3 minutos, só comprar prensas deixa de compensar. Subir na cadeia 
 - [x] Workers: contratar e alocar operadores (+10% de produção) e técnicos (+4% de velocidade) (thin stand-in)
 - [x] Salvamento local e ganhos enquanto o jogo está fechado *(guessed)*
 
+No jogo em Phaser (raiz do projeto), depois de jogar o protótipo:
+- [x] 6 setores com 12 máquinas, 3 missões e um bônus cada; o bônus de pesquisa do Setor Tecnológico virou +20% de produção até a pesquisa existir *(guessed)*
+- [x] Equipe por máquina: Operador (+10% produção), Técnico (+4% velocidade), Engenheiro (+2% crítico), Supervisor (+5% produção, −3% custo)
+- [x] Críticos: a cada segundo, uma chance de a máquina produzir ×3 por 1 segundo *(guessed)*
+- [x] 12 gerentes únicos em 4 raridades, um por máquina, ganhos em setores e metas, sem sorteio
+- [x] Uma aba por setor, acima das máquinas, em Produção e Equipe: cada aba mostra só as 2 máquinas do setor
+- [ ] Lapidar: ritmo e preços dos setores 3 a 6, retratos próprios para os gerentes, o Engenheiro e o Supervisor
+
 ## Your systems
 - cadeia de máquinas · in the slice
 - setores e missões · in the slice *(guessed)*
-- workers · thin stand-in
+- workers e gerentes · no jogo em Phaser
 - pesquisa · later *(guessed)*
 - prestígio · later *(guessed)*
 - energia e boosts · later *(guessed)*
@@ -65,7 +73,7 @@ Por volta de 3 minutos, só comprar prensas deixa de compensar. Subir na cadeia 
 - pesquisa: grow it
 - prestígio: add it as a feature
 - energia e boosts, eventos por tempo: change it after play
-- as outras 8 máquinas e 4 setores, e balanceamento de horas ou dias: grow it
+- balanceamento de horas ou dias: change it after play
 - celular: o toque será construído, mas nenhuma checagem automática o testa
 
 ## Build order
@@ -79,3 +87,5 @@ Por volta de 3 minutos, só comprar prensas deixa de compensar. Subir na cadeia 
 **Who it's for / what they feel:** quem gosta de idle e quer sentir o crescimento acelerar *(guessed)*
 
 **Games you love / don't:** AdVenture Communist e Cookie Clicker, citados no documento da pessoa
+
+**After play:** "joguei, vamos seguir com a ideia, adicione os setores e trabalhadores, depois lapidamos" (2026-12-24)

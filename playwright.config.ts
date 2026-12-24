@@ -30,6 +30,9 @@ function bash(): string {
 
 export default defineConfig({
   testDir: 'tests/integration',
+  fullyParallel: true, // each test opens its own page and shares nothing
+  workers: 3,
+  timeout: 60_000, // WebGL in software draws a frame in up to 0.1 s
   forbidOnly: !!process.env.CI,
   use: {
     viewport: { width: 1280, height: 720 },
