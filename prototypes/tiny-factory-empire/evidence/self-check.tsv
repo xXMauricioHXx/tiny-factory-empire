@@ -1,0 +1,27 @@
+time	2026-12-24 19:05:20
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: cartoon industrial premium. Painéis azul-marinho com moldura grossa azul-metálica, chanfros e rebites; botões verdes, moedas douradas, progresso verde ou amarelo, alerta vermelho. Assinatura: a unidade produzida sai do card de cima e cai no de baixo *(guessed)*. Tudo desenhado, sem emoji nem círculos simples.	
+checklist	L2	unlisted	-	References: `prototipo.png` (tela de produção), `alocation-screen.png` (workers), `items.png` (arte das máquinas), fontes Archivo Black e Barlow Condensed, tudo do projeto Unity da própria pessoa. AdVenture Communist (a cadeia).	
+checklist	L3	unlisted	-	View: 2D · Camera: fixa, vertical 9:16, centralizada no PC	
+checklist	L4	unlisted	-	Texto do jogo: português *(guessed)*	
+checklist	F1	unlisted	-	Cadeia de 4 máquinas: Prensa, Cortadora, Montadora de Motores, Montadora de Esteiras	
+checklist	F2	unlisted	-	Compra com custo duplo, em x1, x10 e MAX, mostrando o efeito na produção antes de comprar	
+checklist	F3	unlisted	-	Venda automática dos parafusos e toque que ajuda no começo	
+checklist	F4	unlisted	-	Marcos por total já obtido, que não cai ao gastar máquinas, multiplicando a produção *(guessed)*	
+checklist	F5	unlisted	-	2 setores com 3 missões cada, barra de progresso e bônus	
+checklist	F6	unlisted	-	Workers: contratar e alocar operadores (+10% de produção) e técnicos (+4% de velocidade) (thin stand-in)	
+checklist	F7	unlisted	-	Salvamento local e ganhos enquanto o jogo está fechado *(guessed)*	
+checklist	S1	unlisted	-	cadeia de máquinas · in the slice	
+checklist	S2	unlisted	-	setores e missões · in the slice *(guessed)*	
+checklist	S3	unlisted	-	workers · thin stand-in	
+checklist	M1	unlisted	-	Você vê uma Prensa de Parafusos já funcionando.	
+checklist	M2	unlisted	-	Tocar nela solta parafusos, que são vendidos sozinhos, e as moedas sobem.	
+checklist	M3	unlisted	-	Em poucos toques dá para comprar a segunda prensa, e a taxa por segundo salta.	
+checklist	M4	unlisted	-	O card cinza da Cortadora de Engrenagens mostra quanto falta.	
+checklist	M5	unlisted	-	Ao ser liberada, ela começa a fabricar prensas sozinha: é aí que a cadeia aparece.	
+checklist	M6	unlisted	-	*(guessed)*	
+checklist	C1	unlisted	-	Por volta de 3 minutos, só comprar prensas deixa de compensar.	
+checklist	C2	unlisted	-	Subir na cadeia custa prensas, então uma compra grande demais derruba a produção por um tempo.	
+checklist	C3	unlisted	-	Nunca se perde o jogo; o erro custa tempo.	
+checklist	C4	unlisted	-	*(provisional)*	
+not_assessed	scripted run	the run did not finish (one-shot-run.sh exit 0, no done row)

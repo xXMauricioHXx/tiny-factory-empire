@@ -1,0 +1,569 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: gastar máquinas de baixo para comprar a de cima é uma escolha interessante por 10 minutos? -->
+<!-- Date: 2026-12-24 -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Factory Empire</title>
+<style>
+  @font-face { font-family: "Archivo Black"; src: url("assets/ArchivoBlack-Regular.ttf"); }
+  @font-face { font-family: "Barlow Condensed"; src: url("assets/BarlowCondensed-Bold.ttf"); }
+  html, body { margin: 0; height: 100%; background: #030814; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value });
+const STEP = 1 / 60;
+const W = 1080, H = 1920;
+const TITLE = 'Tiny Factory Empire';
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+const KEEP = !CHEAP && params.get('manual') !== '1' && !params.get('scene'); // a check never reads or writes a save
+let seed;
+function rng() {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = [];
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let shown = 1;
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H), r = s * (devicePixelRatio || 1);
+  shown = s;
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * s) + 'px'; canvas.style.height = Math.round(H * s) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingQuality = 'high';
+}
+addEventListener('resize', fit); fit();
+
+const HEAD = '"Archivo Black", sans-serif', BODY = '"Barlow Condensed", sans-serif';
+const C = { white: '#ffffff', soft: '#a9c6f2', gold: '#ffc83a', green: '#7be84a', red: '#ff7a6b', grey: '#b4bfd0' };
+const art = {};
+for (const n of ['press', 'cutter', 'motor', 'conveyor', 'screw', 'box', 'coin', 'lock', 'operator', 'technician']) {
+  art[n] = new Image(); art[n].src = `assets/${n}.png`;
+}
+function text(s, x, y, size, c, align = 'left', font = BODY, max) {
+  ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (font === HEAD) { ctx.lineWidth = size / 6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#061126'; ctx.strokeText(s, x, y, max); }
+  ctx.fillStyle = c; ctx.fillText(s, x, y, max);
+}
+function sprite(n, cx, cy, size, rot = 0) {
+  const im = art[n]; if (!im.complete || !im.naturalWidth) return;
+  const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  if (!rot) { ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+}
+function cut(x, y, w, h, c) { // a plate with chamfered corners
+  ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c);
+  ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath();
+}
+function grad(y, h, a, b) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+const SKIN = {
+  navy: ['#16407f', '#0b2350', '#3f86dd', '#081835'], inset: ['#071632', '#0b2048', '#1d4a8c', '#050f24'],
+  grey: ['#3a4557', '#242d3c', '#66748a', '#141a25'], green: ['#6fd136', '#3a9a18', '#a8f06c', '#1c5a08'],
+  blue: ['#2f86ee', '#1656b8', '#7cc0ff', '#0a2c66'], red: ['#ee5a4a', '#b22a20', '#ff9c8f', '#5e100a'],
+  gold: ['#ffcf4a', '#e08a10', '#ffeaa0', '#6e3c02'], off: ['#4a5568', '#343d4d', '#6b788c', '#1b222e'],
+};
+function plate(x, y, w, h, skin, { c = 18, rivets = false } = {}) {
+  const [a, b, rim, edge] = SKIN[skin];
+  cut(x, y, w, h, c); ctx.fillStyle = edge; ctx.fill();
+  cut(x + 4, y + 4, w - 8, h - 8, c - 2); ctx.fillStyle = grad(y, h, rim, b); ctx.fill();
+  cut(x + 10, y + 10, w - 20, h - 20, c - 4); ctx.fillStyle = grad(y, h, a, b); ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x, y, w, Math.min(h * 0.4, 46)); ctx.restore();
+  if (rivets) for (const [rx, ry] of [[x + 27, y + 27], [x + w - 27, y + 27], [x + 27, y + h - 27], [x + w - 27, y + h - 27]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 8, 0, 7); ctx.fillStyle = edge; ctx.fill();
+    ctx.beginPath(); ctx.arc(rx - 1, ry - 1, 5, 0, 7); ctx.fillStyle = rim; ctx.fill();
+    ctx.fillStyle = edge; ctx.fillRect(rx - 4, ry - 1.5, 7, 2);
+  }
+}
+function bar(x, y, w, h, f, skin) {
+  plate(x, y, w, h, 'inset', { c: 8 });
+  const iw = (w - 16) * Math.max(0, Math.min(1, f)); if (iw < 2) return;
+  ctx.fillStyle = grad(y, h, SKIN[skin][2], SKIN[skin][1]); ctx.fillRect(x + 8, y + 8, iw, h - 16);
+  ctx.fillStyle = 'rgba(0,20,0,.28)'; for (let gx = x + 8 + 44; gx < x + 8 + iw; gx += 44) ctx.fillRect(gx, y + 8, 3, h - 16);
+}
+function porthole(cx, cy, r, live) { // the machine's round frame
+  for (const [rr, col] of [[r, '#061126'], [r - 4, live ? '#4d9bf0' : '#66748a'], [r - 13, '#061126'], [r - 16, live ? '#0f3269' : '#252e3d']]) {
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = col; ctx.fill();
+  }
+}
+function portrait(n, cx, cy, r) {
+  porthole(cx, cy, r, true); ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r - 15, 0, 7); ctx.clip(); sprite(n, cx, cy, r * 2 - 20); ctx.restore();
+}
+function floor() {
+  ctx.fillStyle = grad(0, H, '#0b1d40', '#050d1f'); ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(80,140,220,.07)'; ctx.lineWidth = 3;
+  for (let i = -20; i < 22; i++) { ctx.beginPath(); ctx.moveTo(i * 90, 0); ctx.lineTo(i * 90 + H, H); ctx.stroke(); }
+}
+function speaker(cx, cy) {
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx - 22, cy - 8); ctx.lineTo(cx - 10, cy - 8); ctx.lineTo(cx + 4, cy - 21);
+  ctx.lineTo(cx + 4, cy + 21); ctx.lineTo(cx - 10, cy + 8); ctx.lineTo(cx - 22, cy + 8); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = muted ? C.red : '#fff'; ctx.beginPath();
+  if (muted) { ctx.moveTo(cx + 11, cy - 10); ctx.lineTo(cx + 26, cy + 10); ctx.moveTo(cx + 26, cy - 10); ctx.lineTo(cx + 11, cy + 10); }
+  else { ctx.arc(cx + 6, cy, 10, -1, 1); ctx.moveTo(cx + 16, cy - 16); ctx.arc(cx + 6, cy, 19, -1, 1); }
+  ctx.stroke();
+}
+function fmt(v, rate = false) {
+  for (const [n, s] of [[1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (v >= n) {
+    const q = v / n; if (Number.isInteger(q) && q < 1000) return q + s; return (Math.floor(q * (q < 10 ? 100 : 10)) / (q < 10 ? 100 : 10)).toFixed(q < 10 ? 2 : 1).replace('.', ',') + s;
+  }
+  return rate && v < 100 ? (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') : String(Math.floor(v + 1e-9));
+}
+function span(sec) { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = Math.floor(sec % 60); return h ? `${h}h ${m}min` : m ? `${m}min ${s}s` : `${s}s`; }
+
+// ---- Input ------------------------------------------------------------------------------
+const down = new Set(), hit = new Set(), clicks = [];
+const pressed = code => hit.has(code);
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+canvas.addEventListener('pointerdown', e => {
+  startAudio(); e.preventDefault();
+  const b = canvas.getBoundingClientRect(); clicks.push({ x: (e.clientX - b.left) / shown, y: (e.clientY - b.top) / shown });
+});
+addEventListener('blur', () => down.clear());
+
+// ---- Audio ------------------------------------------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3, after = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + after, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  tap() { tone(170, 0.07, 'triangle', 0.5); tone(920, 0.04, 'square', 0.07); },
+  buy() { tone(330, 0.08, 'triangle', 0.4); tone(495, 0.12, 'triangle', 0.4, 0.06); },
+  no() { tone(110, 0.12, 'sawtooth', 0.15); },
+  click() { tone(600, 0.04, 'triangle', 0.25); },
+  mark() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.35, i * 0.07)); },
+  open() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 'triangle', 0.4, i * 0.1)); },
+};
+
+// ---- The chain ---------------------------------------------------------------------------
+const M = [
+  { name: 'Prensa de Parafusos', many: 'prensas', art: 'press' },
+  { name: 'Cortadora de Engrenagens', many: 'cortadoras', art: 'cutter' },
+  { name: 'Montadora de Motores', many: 'mont. de motores', art: 'motor' },
+  { name: 'Montadora de Esteiras', many: 'mont. de esteiras', art: 'conveyor' },
+];
+const MODES = [['x1', 1], ['x10', 10], ['MAX', 0]];
+let scene, state, view = 'prod', modal = null, fx = [], toast = null, pulse = [0, 0, 0, 0], shownCoins = 0, drip = [0, 0, 0, 0], saveIn = 10;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { v: 1, t: 0, coins: 0, sold: 0, taps: 0, own: [1, 0, 0, 0], bought: [0, 0, 0, 0], total: [1, 0, 0, 0],
+    unlocked: [true, false, false, false], sector: 1, done: [false, false], hired: [0, 0], op: [0, 0, 0, 0], tec: [0, 0, 0, 0],
+    mode: 0, won: false, gained: '' };
+  view = 'prod'; modal = null; fx = []; toast = null; shownCoins = 0; drip = [0, 0, 0, 0];
+}
+const marks = () => [1, 2, 3, 4, 5, 6].map(n => tune['milestone_' + n]);
+const passed = total => marks().filter(m => total >= m).length;
+function output(i, own = state.own[i], total = state.total[i]) { // units a second
+  const sector = i < 2 ? (state.done[0] ? tune.s1_bonus : 0) : (state.done[1] ? tune.s2_bonus : 0);
+  return own * tune[`m${i}_rate`] * tune.milestone_mult ** passed(total) * (1 + sector)
+    * (1 + state.op[i] * tune.op_bonus) * (1 + state.tec[i] * tune.tec_bonus);
+}
+const sales = () => output(0) * tune.screw_price;
+const series = (base, g, n, k) => g === 1 ? base * k : base * g ** n * (g ** k - 1) / (g - 1);
+function price(i, k) {
+  const n = state.bought[i];
+  return { coins: Math.ceil(series(tune[`m${i}_coins`], i ? tune.coin_growth : tune.m0_growth, n, k) - 1e-6),
+    units: i ? Math.ceil(series(tune[`m${i}_units`], tune.unit_growth, n, k) - 1e-6) : 0 };
+}
+const canPay = (i, p) => state.coins >= p.coins && (!i || state.own[i - 1] >= p.units);
+function amount(i) { // how many the button buys now
+  const m = MODES[state.mode][1]; if (m) return m;
+  let k = 0; while (k < 1000 && canPay(i, price(i, k + 1))) k++;
+  return Math.max(1, k);
+}
+function obtain(i, n) {
+  const before = passed(state.total[i]);
+  state.own[i] += n; state.total[i] += n;
+  if (passed(state.total[i]) > before) { say(`MARCO! ${M[i].many} produzem ×${fmt(tune.milestone_mult, true).replace(',0', '')}`); burst(i); sfx.mark(); events.push(`milestone ${i}`); }
+}
+function buy(i) {
+  if (!state.unlocked[i]) { sfx.no(); return; }
+  const k = amount(i), p = price(i, k);
+  if (!canPay(i, p)) { sfx.no(); return; }
+  state.coins -= p.coins; if (i) state.own[i - 1] -= p.units;
+  state.bought[i] += k; obtain(i, k); pulse[i] = 1; sfx.buy(); events.push(`buy ${i} x${k}`);
+  fx.push({ kind: 'word', s: `+${fmt(k)}`, x: 160, y: cardY(i) + 60, t: 0, life: 0.9, c: C.green });
+}
+function tap() {
+  const n = tune.tap_screws + output(0) * tune.tap_share;
+  state.taps++; sell(n); pulse[0] = 1; sfx.tap();
+  fx.push({ kind: 'word', s: `+${fmt(n * tune.screw_price, true).replace(',0', '')}`, x: 110 + rng() * 100, y: cardY(0) + 40, t: 0, life: 0.8, c: C.gold });
+  drop(0);
+}
+function sell(n) { state.sold += n; state.coins += n * tune.screw_price; }
+function produce(dt) { // from the top down
+  for (let i = 3; i > 0; i--) if (state.own[i] > 0) obtain(i - 1, output(i) * dt);
+  sell(output(0) * dt);
+}
+function checkUnlocks() {
+  for (let i = 1; i < 4; i++) if (!state.unlocked[i] && (i < 2 || state.sector > 1) && state.total[i - 1] >= tune[`m${i}_unlock`]) {
+    state.unlocked[i] = true; obtain(i, 1); pulse[i] = 1; sfx.open(); events.push(`unlock ${i}`);
+    say(`${M[i].name}: a primeira é grátis e já fabrica ${M[i - 1].many}!`);
+  }
+}
+const hiredAll = () => state.hired[0] + state.hired[1];
+function missions(s = state.sector) {
+  return s === 1
+    ? [{ s: 'Vender parafusos', n: state.sold, of: tune.s1_screws, art: 'screw' }, { s: 'Obter cortadoras', n: state.total[1], of: tune.s1_cutters, art: 'cutter' }, { s: 'Contratar workers', n: hiredAll(), of: tune.s1_workers, art: 'operator' }]
+    : [{ s: 'Vender parafusos', n: state.sold, of: tune.s2_screws, art: 'screw' }, { s: 'Mont. de motores', n: state.total[2], of: tune.s2_engines, art: 'motor' }, { s: 'Mont. de esteiras', n: state.total[3], of: tune.s2_conveyors, art: 'conveyor' }];
+}
+const progress = () => missions().reduce((a, m) => a + Math.min(1, m.n / m.of), 0) / 3;
+function checkSector() {
+  const k = state.sector - 1; if (state.done[k] || missions().some(m => m.n < m.of)) return;
+  state.done[k] = true; sfx.open(); events.push(`sector ${k + 1} done`);
+  if (k === 0) say(`Setor completo! Prensas e cortadoras produzem +${Math.round(tune.s1_bonus * 100)}%`);
+  else { state.won = true; state.gained = 'Setor Mecânico completo!'; scene = 'results'; store(); }
+}
+function openSector() {
+  if (state.sector !== 1 || !state.done[0]) return;
+  if (state.coins < tune.sector2_cost) { sfx.no(); return; }
+  state.coins -= tune.sector2_cost; state.sector = 2; sfx.open(); events.push('sector 2 open'); say('Setor Mecânico liberado! Olhe para o topo da cadeia');
+}
+// Workers
+const hireCost = w => Math.ceil((w ? tune.tec_cost : tune.op_cost) * tune.worker_growth ** state.hired[w]);
+const crew = w => w ? state.tec : state.op;
+const free = w => state.hired[w] - crew(w).reduce((a, b) => a + b, 0);
+const slots = w => w ? tune.tec_slots : tune.op_slots;
+function hire(w) { const c = hireCost(w); if (state.coins < c) { sfx.no(); return; } state.coins -= c; state.hired[w]++; sfx.buy(); events.push(`hire ${w}`); }
+function assign(w, i, d) {
+  if (d > 0 ? !free(w) || crew(w)[i] >= slots(w) : !crew(w)[i]) { sfx.no(); return; }
+  crew(w)[i] += d; sfx.click();
+}
+
+// ---- Kept between visits ------------------------------------------------------------------
+const SAVE = 'tiny-factory-empire-prototype';
+function store() { if (KEEP && state && scene !== 'title') try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), state })); } catch { /* private window: play goes on unsaved */ } }
+function stored() { if (!KEEP) return null; try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.state && s.state.v === 1 ? s : null; } catch { return null; } }
+function away(sec) { // the chain runs on, at a share of its output
+  const s = Math.max(0, Math.min(sec, tune.away_hours * 3600)), n = Math.min(2000, Math.ceil(s)), before = state.coins;
+  if (s < 1) return;
+  const quiet = muted; muted = true; for (let i = 0; i < n; i++) produce(s / n * tune.away_share); muted = quiet;
+  fx = []; toast = null; shownCoins = state.coins;
+  if (sec > 60) modal = { title: 'A fábrica não parou', lines: [`Você ficou fora por ${span(sec)}.`, `Os parafusos renderam ${fmt(state.coins - before)} moedas.`], ok: 'RECOLHER', act() { modal = null; sfx.mark(); } };
+}
+function start(fresh) {
+  const s = fresh ? null : stored(); reset(); scene = 'play';
+  if (s) { state = s.state; shownCoins = state.coins; away((Date.now() - s.at) / 1000); }
+  store();
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!KEEP) return;
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); store(); }
+  else if (hiddenAt && scene === 'play') { away((Date.now() - hiddenAt) / 1000); hiddenAt = 0; last = clock.now(); }
+});
+
+// ---- Things that move -------------------------------------------------------------------
+const cardY = i => 566 + (3 - i) * 268;
+function say(s) { toast = { s, t: 0 }; }
+function drop(i) { // what machine i made falls into the card below, or onto the belt
+  if (fx.length > 90) return;
+  const to = i ? cardY(i - 1) + 105 : 1688;
+  fx.push({ kind: 'fall', art: i ? M[i - 1].art : 'screw', x: 160, y: cardY(i) + 160, to, t: 0, life: 0.55, into: i - 1 });
+}
+function burst(i) { for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283; fx.push({ kind: 'spark', x: 160, y: cardY(i) + 118, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, t: 0, life: 0.6 }); } }
+function moveThings(dt) {
+  for (let i = 0; i < 4; i++) {
+    pulse[i] = Math.max(0, pulse[i] - dt * 5);
+    drip[i] += Math.min(4, output(i)) * dt; if (drip[i] >= 1) { drip[i] -= 1; drop(i); }
+  }
+  for (const f of fx) { f.t += dt; if (f.kind === 'fall' && f.t >= f.life && f.into >= 0) pulse[f.into] = Math.max(pulse[f.into], 0.5); }
+  fx = fx.filter(f => f.t < f.life);
+  if (toast && (toast.t += dt) > 3.6) toast = null;
+  shownCoins += (state.coins - shownCoins) * Math.min(1, dt * 10); if (Math.abs(state.coins - shownCoins) < 0.5) shownCoins = state.coins;
+}
+function drawThings() {
+  for (const f of fx) {
+    const k = f.t / f.life;
+    if (f.kind === 'fall') sprite(f.art, f.x + Math.sin(k * 3.14) * 22, f.y + (f.to - f.y) * k * k, f.art === 'screw' ? 52 : 84, k * 2.4 - 1.2);
+    else if (f.kind === 'word') text(f.s, f.x, f.y - k * 70, 46, f.c, 'center', HEAD);
+    else { ctx.save(); ctx.translate(f.x + f.vx * f.t, f.y + f.vy * f.t); ctx.rotate(k * 5); ctx.fillStyle = C.gold; const z = 20 * (1 - k); ctx.fillRect(-z / 2, -z / 6, z, z / 3); ctx.fillRect(-z / 6, -z / 2, z / 3, z); ctx.restore(); }
+  }
+}
+
+// ---- Buttons: one list for the finger, the mouse and the drawing ---------------------------
+function buttons() {
+  if (modal) return modal.no
+    ? [{ x: 130, y: 1060, w: 390, h: 120, s: modal.ok, skin: 'red', act: modal.act }, { x: 560, y: 1060, w: 390, h: 120, s: modal.no, skin: 'blue', act() { modal = null; } }]
+    : [{ x: 290, y: 1060, w: 500, h: 120, s: modal.ok, skin: 'green', act: modal.act }];
+  if (scene === 'title') return stored()
+    ? [{ x: 240, y: 1440, w: 600, h: 140, s: 'CONTINUAR', skin: 'green', act() { start(false); } }, { x: 290, y: 1610, w: 500, h: 104, s: 'NOVA FÁBRICA', skin: 'blue', act: askNew }]
+    : [{ x: 240, y: 1480, w: 600, h: 150, s: 'COMEÇAR', skin: 'green', act() { start(true); } }];
+  if (scene === 'pause') return [{ x: 240, y: 900, w: 600, h: 130, s: 'VOLTAR', skin: 'green', act() { scene = 'play'; } }, { x: 240, y: 1060, w: 600, h: 110, s: 'RECOMEÇAR', skin: 'blue', act: askNew }];
+  if (scene === 'results') return [{ x: 190, y: 1230, w: 700, h: 130, s: 'CONTINUAR JOGANDO', skin: 'green', act() { scene = 'play'; } }, { x: 240, y: 1390, w: 600, h: 110, s: 'NOVA FÁBRICA', skin: 'blue', act: askNew }];
+  if (scene !== 'play') return [];
+  const b = [
+    { x: 846, y: 24, w: 100, h: 92, id: 'mute', skin: 'navy', act() { setMuted(!muted); } },
+    { x: 958, y: 24, w: 100, h: 92, id: 'pause', skin: 'navy', act() { scene = 'pause'; } },
+    { x: 24, y: 1756, w: 508, h: 144, id: 'tab', to: 'prod', s: 'PRODUÇÃO', skin: view === 'prod' ? 'blue' : 'navy', act() { view = 'prod'; sfx.click(); } },
+    { x: 548, y: 1756, w: 508, h: 144, id: 'tab', to: 'workers', s: 'WORKERS', skin: view === 'workers' ? 'blue' : 'navy', act() { view = 'workers'; sfx.click(); } },
+  ];
+  if (view === 'prod') {
+    MODES.forEach(([s], k) => b.push({ x: 440 + k * 206, y: 464, w: 196, h: 88, s, size: 38, skin: state.mode === k ? 'green' : 'navy', act() { state.mode = k; sfx.click(); } }));
+    if (state.sector === 1 && state.done[0]) b.push({ x: 60, y: 326, w: 960, h: 112, id: 'open', skin: state.coins >= tune.sector2_cost ? 'gold' : 'off', act: openSector });
+    b.push({ x: 40, y: cardY(0) + 8, w: 240, h: 240, id: 'tap', act: tap });
+    for (let i = 0; i < 4; i++) if (state.unlocked[i]) {
+      const n = amount(i), p = price(i, n), ok = canPay(i, p);
+      b.push({ x: 290, y: cardY(i) + 160, w: 746, h: 90, id: 'buy', i, n, p, skin: ok ? 'green' : 'off', act() { buy(i); } });
+    }
+  } else {
+    for (const w of [0, 1]) b.push({ x: 640, y: 176 + w * 200, w: 390, h: 104, id: 'hire', w0: w, skin: state.coins >= hireCost(w) ? 'green' : 'off', act() { hire(w); } });
+    for (let i = 0; i < 4; i++) if (state.unlocked[i]) for (const w of [0, 1]) {
+      const y = cardY(i) + 84 + w * 86;
+      b.push({ x: 590, y, w: 90, h: 78, id: 'minus', skin: crew(w)[i] ? 'red' : 'off', act() { assign(w, i, -1); } });
+      b.push({ x: 940, y, w: 90, h: 78, id: 'plus', skin: free(w) && crew(w)[i] < slots(w) ? 'green' : 'off', act() { assign(w, i, 1); } });
+    }
+  }
+  return b;
+}
+function askNew() { modal = { title: 'Começar do zero?', lines: ['A fábrica atual será apagada.', 'Isso não pode ser desfeito.'], ok: 'APAGAR', no: 'CANCELAR', act() { start(true); } }; }
+function drawButtons(list) {
+  for (const b of list) {
+    if (b.id === 'tap') continue;
+    plate(b.x, b.y, b.w, b.h, b.skin, { c: 16 });
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    if (b.id === 'mute') speaker(cx, cy);
+    else if (b.id === 'pause') { ctx.fillStyle = '#fff'; ctx.fillRect(cx - 17, cy - 20, 12, 40); ctx.fillRect(cx + 5, cy - 20, 12, 40); }
+    else if (b.id === 'plus' || b.id === 'minus') { ctx.fillStyle = '#fff'; ctx.fillRect(cx - 18, cy - 5, 36, 10); if (b.id === 'plus') ctx.fillRect(cx - 5, cy - 18, 10, 36); }
+    else if (b.id === 'tab') { b.to === 'prod' ? sprite('cutter', b.x + 86, cy, 104) : portrait('operator', b.x + 86, cy, 54); text(b.s, b.x + 160, cy, 42, C.white, 'left', HEAD, 320); }
+    else if (b.id === 'open') { text('LIBERAR SETOR MECÂNICO', b.x + 36, cy, 40, C.white, 'left', HEAD, 600); cost('coin', b.x + b.w - 40, cy, tune.sector2_cost, state.coins >= tune.sector2_cost); }
+    else if (b.id === 'hire') { text('CONTRATAR', b.x + 24, cy, 32, C.white, 'left', HEAD, 200); cost('coin', b.x + b.w - 20, cy, hireCost(b.w0), state.coins >= hireCost(b.w0)); }
+    else if (b.id === 'buy') {
+      text(`COMPRAR ${fmt(b.n)}`, b.x + 26, cy, 34, C.white, 'left', HEAD, 290);
+      let x = cost('coin', b.x + b.w - 24, cy, b.p.coins, state.coins >= b.p.coins);
+      if (b.i) cost(M[b.i - 1].art, x - 26, cy, b.p.units, state.own[b.i - 1] >= b.p.units);
+    } else text(b.s, cx, cy + 2, b.size || 44, C.white, 'center', HEAD, b.w - 40);
+  }
+}
+function cost(n, right, cy, v, ok) { // drawn from the right; returns where it began
+  const s = fmt(v); ctx.font = `40px ${HEAD}`; const w = ctx.measureText(s).width;
+  text(s, right - w, cy, 40, ok ? C.white : '#ffb3a8', 'left', HEAD); sprite(n, right - w - 38, cy, 54); return right - w - 66;
+}
+
+// ---- Screens ------------------------------------------------------------------------------
+function drawTop() {
+  plate(24, 24, 808, 92, 'navy'); sprite('coin', 78, 70, 66);
+  text(fmt(shownCoins), 124, 71, 50, C.white, 'left', HEAD, 330);
+  text(`+${fmt(sales(), true)} moedas/s`, 806, 71, 42, C.gold, 'right', BODY, 330);
+}
+function drawSector() {
+  const s = state.sector;
+  plate(24, 130, 1032, 322, 'navy', { rivets: true });
+  text(s === 1 ? 'PRODUÇÃO BÁSICA' : 'SETOR MECÂNICO', 60, 182, 48, C.white, 'left', HEAD, 620);
+  text(`Setor ${s}`, 1010, 182, 42, C.gold, 'right');
+  bar(56, 220, 968, 50, progress(), 'gold'); text(`${Math.floor(progress() * 100)}%`, 540, 246, 34, C.white, 'center', HEAD);
+  if (s === 1 && state.done[0]) { text('Missões completas! Abra o próximo setor da cadeia:', 540, 300, 36, C.green, 'center'); return; }
+  missions().forEach((m, k) => {
+    const x = 56 + k * 326, ok = m.n >= m.of; plate(x, 284, 316, 152, 'inset', { c: 12 });
+    m.art === 'operator' ? portrait('operator', x + 58, 340, 44) : sprite(m.art, x + 58, 340, 82);
+    text(m.s, x + 110, 322, 32, C.white, 'left', BODY, 194);
+    text(ok ? 'Completa' : `${fmt(m.n)} / ${fmt(m.of)}`, x + 110, 362, 32, ok ? C.green : C.soft, 'left', BODY, 194);
+    bar(x + 16, 390, 284, 34, m.n / m.of, 'green');
+  });
+}
+function effect(i, n, p) { // what this buy does to the chain, before it is made
+  if (!i) return [[`Vendas ${fmt(sales(), true)} → ${fmt(output(0, state.own[0] + n, state.total[0] + n) * tune.screw_price, true)}/s`, C.green]];
+  const now = output(i - 1), then = output(i - 1, Math.max(0, state.own[i - 1] - p.units)), rate = output(i, state.own[i] + n, state.total[i] + n);
+  const what = i === 1 ? 'Vendas' : M[i - 1 - 1].many + ' feitas', scale = i === 1 ? tune.screw_price : 1;
+  return [[`${what} ${fmt(now * scale, true)} → ${fmt(then * scale, true)}/s`, C.red], [`repõe em ${span(p.units / rate)}`, C.green]];
+}
+function drawCard(i) {
+  const y = cardY(i), on = state.unlocked[i];
+  plate(24, y, 1032, 260, on ? 'navy' : 'grey', { rivets: true });
+  porthole(160, y + 118, 104, on);
+  if (!on) {
+    ctx.globalAlpha = 0.35; sprite(M[i].art, 160, y + 118, 150); ctx.globalAlpha = 1; sprite('lock', 160, y + 124, 92);
+    text(M[i].name, 300, y + 62, 46, C.grey, 'left', HEAD, 700);
+    if (i > 1 && state.sector < 2) { text('Abre no Setor Mecânico', 300, y + 126, 42, C.gold); text('Complete as 3 missões do setor atual', 300, y + 182, 36, C.grey); return; }
+    const need = tune[`m${i}_unlock`], got = state.total[i - 1];
+    text(`Obtenha ${need} ${M[i - 1].many} no total`, 300, y + 122, 40, C.gold, 'left', BODY, 700);
+    bar(296, y + 158, 730, 52, got / need, 'gold'); text(`${fmt(Math.min(got, need))} / ${need}`, 661, y + 185, 34, C.white, 'center', HEAD);
+    return;
+  }
+  sprite(M[i].art, 160, y + 112, 158 * (1 + pulse[i] * 0.14));
+  plate(76, y + 190, 168, 60, 'blue', { c: 16 }); text(fmt(state.own[i]), 160, y + 221, 38, C.white, 'center', HEAD, 140);
+  text(M[i].name, 296, y + 44, 38, C.white, 'left', HEAD, 460);
+  text(`${fmt(output(i), true)}/s`, 1016, y + 44, 42, C.gold, 'right', BODY, 150); sprite(i ? M[i - 1].art : 'screw', 822, y + 44, 56);
+  const done = passed(state.total[i]), next = marks()[done];
+  bar(290, y + 72, 746, 42, next ? state.total[i] / next : 1, 'green');
+  text(next ? `Marco: ${fmt(state.total[i])} / ${fmt(next)} obtidas → ×${fmt(tune.milestone_mult, true).replace(',0', '')}` : 'Todos os marcos', 663, y + 93, 30, C.white, 'center', BODY, 700);
+}
+function drawEffects(list) {
+  for (const b of list) if (b.id === 'buy') {
+    let x = 300; const y = cardY(b.i) + 138;
+    for (const [s, c] of effect(b.i, b.n, b.p)) { text(s, x, y, 34, c); x += ctx.measureText(s).width + 30; }
+  }
+}
+function drawBelt() {
+  plate(24, 1640, 1032, 100, 'inset'); const run = (state.t * 90) % 60;
+  ctx.save(); ctx.beginPath(); ctx.rect(40, 1656, 740, 68); ctx.clip();
+  ctx.fillStyle = '#2b3342'; ctx.fillRect(40, 1684, 740, 34); ctx.fillStyle = '#434e62';
+  for (let x = -20 + run; x < 800; x += 60) { ctx.beginPath(); ctx.moveTo(x, 1684); ctx.lineTo(x + 16, 1684); ctx.lineTo(x + 32, 1718); ctx.lineTo(x + 16, 1718); ctx.fill(); }
+  const load = Math.min(1, output(0) / 40), gap = 240 - load * 160;
+  for (let x = 160 + (state.t * 90) % gap; x < 780; x += gap) sprite('screw', x, 1682, 44, 1.2);
+  ctx.restore(); sprite('box', 800, 1688, 88); text('Venda', 856, 1674, 32, C.soft); text('automática', 856, 1706, 32, C.soft);
+}
+function drawWorkers() {
+  const who = [['operator', 'Operadores', tune.op_bonus, 'produção'], ['technician', 'Técnicos', tune.tec_bonus, 'velocidade']];
+  who.forEach(([n, name, bonus, what], w) => {
+    const y = 130 + w * 200; plate(24, y, 1032, 192, 'navy', { rivets: true }); portrait(n, 140, y + 96, 80);
+    text(name, 250, y + 52, 44, C.white, 'left', HEAD); text(`${free(w)} livres de ${state.hired[w]}`, 250, y + 102, 40, C.gold);
+    text(`+${Math.round(bonus * 100)}% de ${what} cada`, 250, y + 146, 36, C.soft);
+  });
+  for (let i = 3; i >= 0; i--) {
+    const y = cardY(i), on = state.unlocked[i]; plate(24, y, 1032, 260, on ? 'navy' : 'grey', { rivets: true }); porthole(160, y + 118, 104, on);
+    if (!on) { ctx.globalAlpha = 0.35; sprite(M[i].art, 160, y + 118, 150); ctx.globalAlpha = 1; sprite('lock', 160, y + 124, 92); text(M[i].name, 300, y + 110, 46, C.grey, 'left', HEAD, 700); text('Ainda bloqueada', 300, y + 164, 38, C.grey); continue; }
+    sprite(M[i].art, 160, y + 112, 158); text(M[i].name, 296, y + 46, 38, C.white, 'left', HEAD, 500);
+    text(`${fmt(output(i), true)}/s`, 1016, y + 46, 42, C.gold, 'right');
+    who.forEach(([, name, bonus], w) => {
+      const cy = y + 123 + w * 86, n = crew(w)[i]; text(name, 296, cy - 16, 36, C.white); text(`+${Math.round(n * bonus * 100)}%`, 296, cy + 20, 34, n ? C.green : C.soft);
+      plate(690, cy - 39, 240, 78, 'inset', { c: 12 }); text(`${n} / ${slots(w)}`, 810, cy + 2, 42, C.white, 'center', HEAD);
+    });
+  }
+}
+function drawToast() {
+  if (!toast) return; const k = Math.min(1, toast.t * 6, (3.6 - toast.t) * 4); ctx.globalAlpha = Math.max(0, k);
+  plate(60, 470 - 14 * (1 - k), 960, 92, 'gold'); text(toast.s, 540, 517 - 14 * (1 - k), 36, '#3a1d00', 'center', BODY, 900); ctx.globalAlpha = 1;
+}
+function drawPlay(bare = false) {
+  const list = bare ? [] : buttons(); floor(); drawTop();
+  if (view === 'prod') {
+    drawSector(); text('Comprar por vez', 48, 508, 44, C.soft); for (let i = 3; i >= 0; i--) drawCard(i); drawBelt();
+    drawButtons(list); drawEffects(list); drawThings();
+    if (state.taps < 5) { const k = Math.sin(state.t * 6) * 6; plate(48, cardY(0) - 26 + k, 224, 64, 'gold', { c: 14 }); text('TOQUE AQUI', 160, cardY(0) + 7 + k, 38, '#3a1d00', 'center', BODY); }
+  } else { drawWorkers(); drawButtons(list); }
+  drawToast();
+}
+function shade() { ctx.fillStyle = 'rgba(3,9,22,.82)'; ctx.fillRect(0, 0, W, H); }
+function drawModal() {
+  if (!modal) return; shade(); plate(90, 740, 900, 480, 'navy', { rivets: true });
+  text(modal.title, 540, 830, 56, C.white, 'center', HEAD, 800); modal.lines.forEach((l, k) => text(l, 540, 920 + k * 60, 44, C.soft, 'center', BODY, 800)); drawButtons(buttons());
+}
+const under = f => { const m = modal; modal = null; f(); modal = m; };
+function press() { // clicks and taps, topmost button first
+  for (const c of clicks.splice(0)) { const b = buttons().reverse().find(b => c.x >= b.x && c.x <= b.x + b.w && c.y >= b.y && c.y <= b.y + b.h); if (b) b.act(); }
+}
+function modalKeys() { if (!modal) return false; if (pressed('Enter') && !modal.no) modal.act(); else if (pressed('Escape')) modal = null; return true; }
+
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      floor(); text('FIGURAS', 540, 110, 64, C.white, 'center', HEAD);
+      M.forEach((m, i) => { const x = 290 + (i % 2) * 500, y = 400 + (i >> 1) * 520; porthole(x, y, 190, true); sprite(m.art, x, y, 290); text(m.name, x, y + 235, 40, C.white, 'center', BODY, 460); });
+      [['operator', 'Operador'], ['technician', 'Técnico']].forEach(([n, s], k) => { portrait(n, 290 + k * 500, 1440, 190); text(s, 290 + k * 500, 1675, 40, C.white, 'center'); });
+    },
+  },
+  title: {
+    update(dt) { state.t += dt; if (modalKeys()) return; if (pressed('Enter')) start(!stored()); },
+    draw() {
+      floor(); text('TINY FACTORY', 540, 230, 116, C.white, 'center', HEAD, 980); text('EMPIRE', 540, 370, 150, C.gold, 'center', HEAD);
+      const lean = Math.sin(state.t * 2) * 8;
+      sprite('conveyor', 270, 620 + lean, 270); sprite('motor', 540, 590 - lean, 270); sprite('cutter', 810, 620 + lean, 270); sprite('press', 540, 850, 360);
+      text('Cada máquina fabrica a máquina de baixo.', 540, 1100, 52, C.white, 'center'); text('Comprar a de cima gasta as de baixo.', 540, 1164, 52, C.gold, 'center');
+      ['Toque ou clique em tudo', '1 a 4: comprar · Espaço: prensar · B: quantidade', 'W: workers · P: pausa · M: som'].forEach((s, k) => text(s, 540, 1256 + k * 54, 42, C.soft, 'center'));
+      under(() => drawButtons(buttons())); if (!stored()) text('ou aperte Enter', 540, 1680, 40, C.soft, 'center'); drawModal();
+    },
+  },
+  play: {
+    update(dt) {
+      if (modalKeys()) return;
+      if (modal) return;
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
+      state.t += dt;
+      if (pressed('Space')) tap();
+      if (pressed('KeyB')) state.mode = (state.mode + 1) % 3;
+      if (pressed('KeyW')) view = view === 'prod' ? 'workers' : 'prod';
+      if (pressed('Enter')) openSector();
+      for (let i = 0; i < 4; i++) if (pressed('Digit' + (i + 1))) buy(i);
+      produce(dt); checkUnlocks(); moveThings(dt); checkSector();
+      if ((saveIn -= dt) <= 0) { saveIn = 10; store(); }
+    },
+    draw() { under(() => drawPlay()); drawModal(); },
+  },
+  pause: {
+    update() { if (modalKeys()) return; if (pressed('KeyP') || pressed('Escape') || pressed('Enter')) scene = 'play'; },
+    draw() { drawPlay(true); shade(); text('PAUSA', 540, 780, 110, C.white, 'center', HEAD); under(() => drawButtons(buttons())); drawModal(); },
+  },
+  results: {
+    update() { if (modalKeys()) return; if (pressed('Enter')) scene = 'play'; else if (pressed('KeyR')) askNew(); },
+    draw() {
+      drawPlay(true); shade(); plate(90, 420, 900, 1130, 'navy', { rivets: true });
+      text('IMPÉRIO DE PÉ!', 540, 530, 84, C.gold, 'center', HEAD, 820); text(state.gained || 'Setor Mecânico completo!', 540, 620, 50, C.white, 'center');
+      M.forEach((m, i) => sprite(m.art, 210 + i * 220, 760, 190));
+      [['Tempo', span(state.t)], ['Parafusos vendidos', fmt(state.sold)], ['Vendas por segundo', fmt(sales(), true)], ['Toques', fmt(state.taps)]].forEach(([a, b], k) => { text(a, 170, 920 + k * 70, 46, C.soft); text(b, 910, 920 + k * 70, 46, C.white, 'right', HEAD); });
+      under(() => drawButtons(buttons())); drawModal();
+    },
+  },
+};
+
+// ---- Loop ---------------------------------------------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  press(); scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) { for (let i = 0; i < n; i++) step(); if (draw) { ALPHA = alpha; drawFrame(); } },
+};
+
+reset();
+scene = params.get('scene') || 'title';
+last = clock.now();
+for (const im of Object.values(art)) im.addEventListener('load', () => { if (params.get('manual') === '1') drawFrame(); });
+if (document.fonts) document.fonts.load(`40px ${BODY}`), document.fonts.load(`40px ${HEAD}`).then(() => { if (params.get('manual') === '1') drawFrame(); });
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

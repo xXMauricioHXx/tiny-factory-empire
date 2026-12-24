@@ -1,0 +1,22 @@
+L1	pass	evidence/play.png	painéis, botões, cores e a arte nas fotos; queda entre cards em index.html:294
+L2	pass	evidence/figures.png	máquinas, retratos e fontes do projeto Unity
+L3	pass	evidence/play.png	2D, fixa, 9:16; centralizada em figures.png
+L4	pass	evidence/play.png	textos em português
+F1	pass	index.html:174	4 cards em play.png; lido no código; não foi visto rodando
+F2	pass	index.html:214	lido no código; não foi visto rodando
+F3	pass	index.html:222	moedas subindo e esteira em play.png; toque lido no código; não foi visto rodando
+F4	pass	index.html:209	barra do marco em play.png; multiplicação lido no código; não foi visto rodando
+F5	pass	index.html:240	setor 1 em play.png; setor 2 lido no código; não foi visto rodando
+F6	pass	index.html:441	lido no código; não foi visto rodando
+F7	pass	index.html:270	lido no código; não foi visto rodando
+S1	pass	index.html:229	lido no código; não foi visto rodando
+S2	pass	index.html:246	lido no código; não foi visto rodando
+S3	pass	index.html:262	lido no código; não foi visto rodando
+M1	pass	evidence/play.png	prensa produzindo 1,0/s
+M2	pass	index.html:222	lido no código; não foi visto rodando
+M3	pass	evidence/play.png	custa 10 moedas; Vendas 1,0 para 2,0/s no card
+M4	pass	evidence/play.png	1 / 12
+M5	pass	index.html:233	lido no código; não foi visto rodando
+C1	not_assessed	-	o ritmo só aparece jogando
+C2	pass	index.html:214	a compra desconta as máquinas de baixo; lido no código; não foi visto rodando
+C3	pass	index.html:483	não há tela de derrota

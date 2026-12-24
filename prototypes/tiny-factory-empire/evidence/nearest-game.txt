@@ -1,0 +1,1 @@
+Nearest game: AdVenture Communist; this one differs in a visible vertical chain where every buy shows, before you commit, how much output it costs and how long the chain takes to refill it, on one coin currency with finite sectors and missions.

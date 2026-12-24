@@ -1,0 +1,128 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "unknown"
+time: "2026-12-24 19:05:20"
+checks:
+  - id: boots
+    result: not_run
+    mark: not assessed
+    why: "Chrome blocks canvas reads of local images"
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: not_run
+    mark: not assessed
+    why: "scripted run blocked; play.png taken with page-shot.sh and looked at"
+    evidence:
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: cartoon industrial premium. Painéis azul-marinho com moldura grossa azul-metálica, chanfros e rebites; botões verdes, moedas douradas, progresso verde ou amarelo, alerta vermelho. Assinatura: a unidade produzida sai do card de cima e cai no de baixo *(guessed)*. Tudo desenhado, sem emoji nem círculos simples."
+  - id: L2
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "References: `prototipo.png` (tela de produção), `alocation-screen.png` (workers), `items.png` (arte das máquinas), fontes Archivo Black e Barlow Condensed, tudo do projeto Unity da própria pessoa. AdVenture Communist (a cadeia)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2D · Camera: fixa, vertical 9:16, centralizada no PC"
+  - id: L4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Texto do jogo: português *(guessed)*"
+  - id: F1
+    result: pass
+    evidence: "index.html:174"
+    item: "Cadeia de 4 máquinas: Prensa, Cortadora, Montadora de Motores, Montadora de Esteiras"
+  - id: F2
+    result: pass
+    evidence: "index.html:214"
+    item: "Compra com custo duplo, em x1, x10 e MAX, mostrando o efeito na produção antes de comprar"
+  - id: F3
+    result: pass
+    evidence: "index.html:222"
+    item: "Venda automática dos parafusos e toque que ajuda no começo"
+  - id: F4
+    result: pass
+    evidence: "index.html:209"
+    item: "Marcos por total já obtido, que não cai ao gastar máquinas, multiplicando a produção *(guessed)*"
+  - id: F5
+    result: pass
+    evidence: "index.html:240"
+    item: "2 setores com 3 missões cada, barra de progresso e bônus"
+  - id: F6
+    result: pass
+    evidence: "index.html:441"
+    item: "Workers: contratar e alocar operadores (+10% de produção) e técnicos (+4% de velocidade) (thin stand-in)"
+  - id: F7
+    result: pass
+    evidence: "index.html:270"
+    item: "Salvamento local e ganhos enquanto o jogo está fechado *(guessed)*"
+  - id: S1
+    result: pass
+    evidence: "index.html:229"
+    item: "cadeia de máquinas · in the slice"
+  - id: S2
+    result: pass
+    evidence: "index.html:246"
+    item: "setores e missões · in the slice *(guessed)*"
+  - id: S3
+    result: pass
+    evidence: "index.html:262"
+    item: "workers · thin stand-in"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Você vê uma Prensa de Parafusos já funcionando."
+  - id: M2
+    result: pass
+    evidence: "index.html:222"
+    item: "Tocar nela solta parafusos, que são vendidos sozinhos, e as moedas sobem."
+  - id: M3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Em poucos toques dá para comprar a segunda prensa, e a taxa por segundo salta."
+  - id: M4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "O card cinza da Cortadora de Engrenagens mostra quanto falta."
+  - id: M5
+    result: pass
+    evidence: "index.html:233"
+    item: "Ao ser liberada, ela começa a fabricar prensas sozinha: é aí que a cadeia aparece *(guessed)*."
+  - id: C1
+    result: not_run
+    mark: not assessed
+    why: "o ritmo só aparece jogando"
+    item: "Por volta de 3 minutos, só comprar prensas deixa de compensar."
+  - id: C2
+    result: pass
+    evidence: "index.html:214"
+    item: "Subir na cadeia custa prensas, então uma compra grande demais derruba a produção por um tempo."
+  - id: C3
+    result: pass
+    evidence: "index.html:483"
+    item: "Nunca se perde o jogo; o erro custa tempo *(provisional)*."
+not_assessed:
+  - what: "scripted run"
+    why: "the run did not finish (one-shot-run.sh exit 0, no done row)"
