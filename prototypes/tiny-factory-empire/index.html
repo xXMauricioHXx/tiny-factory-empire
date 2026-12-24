@@ -18,6 +18,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="config.js"></script>
+<script src="assets/art.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -56,7 +57,7 @@ const HEAD = '"Archivo Black", sans-serif', BODY = '"Barlow Condensed", sans-ser
 const C = { white: '#ffffff', soft: '#a9c6f2', gold: '#ffc83a', green: '#7be84a', red: '#ff7a6b', grey: '#b4bfd0' };
 const art = {};
 for (const n of ['press', 'cutter', 'motor', 'conveyor', 'screw', 'box', 'coin', 'lock', 'operator', 'technician']) {
-  art[n] = new Image(); art[n].src = `assets/${n}.png`;
+  art[n] = new Image(); art[n].src = ART[n];
 }
 function text(s, x, y, size, c, align = 'left', font = BODY, max) {
   ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
@@ -342,7 +343,7 @@ function buttons() {
       b.push({ x: 290, y: cardY(i) + 160, w: 746, h: 90, id: 'buy', i, n, p, skin: ok ? 'green' : 'off', act() { buy(i); } });
     }
   } else {
-    for (const w of [0, 1]) b.push({ x: 640, y: 176 + w * 200, w: 390, h: 104, id: 'hire', w0: w, skin: state.coins >= hireCost(w) ? 'green' : 'off', act() { hire(w); } });
+    for (const w of [0, 1]) b.push({ x: 590, y: 176 + w * 200, w: 440, h: 104, id: 'hire', w0: w, skin: state.coins >= hireCost(w) ? 'green' : 'off', act() { hire(w); } });
     for (let i = 0; i < 4; i++) if (state.unlocked[i]) for (const w of [0, 1]) {
       const y = cardY(i) + 84 + w * 86;
       b.push({ x: 590, y, w: 90, h: 78, id: 'minus', skin: crew(w)[i] ? 'red' : 'off', act() { assign(w, i, -1); } });
@@ -362,7 +363,7 @@ function drawButtons(list) {
     else if (b.id === 'plus' || b.id === 'minus') { ctx.fillStyle = '#fff'; ctx.fillRect(cx - 18, cy - 5, 36, 10); if (b.id === 'plus') ctx.fillRect(cx - 5, cy - 18, 10, 36); }
     else if (b.id === 'tab') { b.to === 'prod' ? sprite('cutter', b.x + 86, cy, 104) : portrait('operator', b.x + 86, cy, 54); text(b.s, b.x + 160, cy, 42, C.white, 'left', HEAD, 320); }
     else if (b.id === 'open') { text('LIBERAR SETOR MECÂNICO', b.x + 36, cy, 40, C.white, 'left', HEAD, 600); cost('coin', b.x + b.w - 40, cy, tune.sector2_cost, state.coins >= tune.sector2_cost); }
-    else if (b.id === 'hire') { text('CONTRATAR', b.x + 24, cy, 32, C.white, 'left', HEAD, 200); cost('coin', b.x + b.w - 20, cy, hireCost(b.w0), state.coins >= hireCost(b.w0)); }
+    else if (b.id === 'hire') { text('CONTRATAR', b.x + 24, cy, 32, C.white, 'left', HEAD, 190); cost('coin', b.x + b.w - 20, cy, hireCost(b.w0), state.coins >= hireCost(b.w0)); }
     else if (b.id === 'buy') {
       text(`COMPRAR ${fmt(b.n)}`, b.x + 26, cy, 34, C.white, 'left', HEAD, 290);
       let x = cost('coin', b.x + b.w - 24, cy, b.p.coins, state.coins >= b.p.coins);

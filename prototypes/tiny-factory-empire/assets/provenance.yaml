@@ -69,3 +69,8 @@
   tool: "copied from the person's own Unity project"
   date: 2026-12-24
   ships: true
+- path: assets/art.js
+  origin: you
+  tool: "a script that encodes the PNG files listed above as text"
+  date: 2026-12-24
+  ships: true

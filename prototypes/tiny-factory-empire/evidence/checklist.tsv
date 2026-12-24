@@ -1,22 +1,22 @@
-L1	pass	evidence/play.png	painéis, botões, cores e a arte nas fotos; queda entre cards em index.html:294
+L1	pass	evidence/sector-2.png	painéis, botões, cores, arte e a prensa caindo da cortadora para o card de baixo
 L2	pass	evidence/figures.png	máquinas, retratos e fontes do projeto Unity
 L3	pass	evidence/play.png	2D, fixa, 9:16; centralizada em figures.png
 L4	pass	evidence/play.png	textos em português
-F1	pass	index.html:174	4 cards em play.png; lido no código; não foi visto rodando
-F2	pass	index.html:214	lido no código; não foi visto rodando
-F3	pass	index.html:222	moedas subindo e esteira em play.png; toque lido no código; não foi visto rodando
-F4	pass	index.html:209	barra do marco em play.png; multiplicação lido no código; não foi visto rodando
-F5	pass	index.html:240	setor 1 em play.png; setor 2 lido no código; não foi visto rodando
-F6	pass	index.html:441	lido no código; não foi visto rodando
-F7	pass	index.html:270	lido no código; não foi visto rodando
-S1	pass	index.html:229	lido no código; não foi visto rodando
-S2	pass	index.html:246	lido no código; não foi visto rodando
-S3	pass	index.html:262	lido no código; não foi visto rodando
+F1	pass	evidence/win.png	partida roteirizada usou as 4 máquinas até a vitória
+F2	pass	evidence/play.png	compra em MAX com moedas e prensas, e a queda nas vendas mostrada antes; x1 e x10 index.html:205
+F3	pass	evidence/play.png	12 toques e venda automática na partida roteirizada
+F4	pass	evidence/play.png	total 47 com 26 em mãos; produção dobrada pelo marco de 25
+F5	pass	evidence/win.png	os 2 setores completados na partida roteirizada
+F6	pass	evidence/workers.png	contratados, alocados e removidos por clique; +10% e +4%
+F7	pass	index.html:271	lido no código; as checagens desligam o salvamento, então não foi visto rodando
+S1	pass	evidence/win.png	cadeia completa na partida roteirizada
+S2	pass	evidence/win.png	missões dos 2 setores completadas
+S3	pass	evidence/workers.png	contratar e alocar
 M1	pass	evidence/play.png	prensa produzindo 1,0/s
-M2	pass	index.html:222	lido no código; não foi visto rodando
+M2	pass	evidence/play.png	toques e vendas renderam moedas
 M3	pass	evidence/play.png	custa 10 moedas; Vendas 1,0 para 2,0/s no card
 M4	pass	evidence/play.png	1 / 12
-M5	pass	index.html:233	lido no código; não foi visto rodando
+M5	pass	evidence/play.png	cortadora fabricando 0,6 prensa/s
 C1	not_assessed	-	o ritmo só aparece jogando
-C2	pass	index.html:214	a compra desconta as máquinas de baixo; lido no código; não foi visto rodando
-C3	pass	index.html:483	não há tela de derrota
+C2	pass	evidence/play.png	comprar cortadoras derruba as vendas de 52,7 para 4,7/s; repõe em 24s
+C3	pass	index.html:484	não há tela de derrota

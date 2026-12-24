@@ -1,27 +1,85 @@
-time	2026-12-24 19:05:20
+time	2026-12-24 19:17:38
 keep	lines	0	pinned	0
-checklist	L1	unlisted	-	Look: cartoon industrial premium. Painéis azul-marinho com moldura grossa azul-metálica, chanfros e rebites; botões verdes, moedas douradas, progresso verde ou amarelo, alerta vermelho. Assinatura: a unidade produzida sai do card de cima e cai no de baixo *(guessed)*. Tudo desenhado, sem emoji nem círculos simples.	
-checklist	L2	unlisted	-	References: `prototipo.png` (tela de produção), `alocation-screen.png` (workers), `items.png` (arte das máquinas), fontes Archivo Black e Barlow Condensed, tudo do projeto Unity da própria pessoa. AdVenture Communist (a cadeia).	
-checklist	L3	unlisted	-	View: 2D · Camera: fixa, vertical 9:16, centralizada no PC	
-checklist	L4	unlisted	-	Texto do jogo: português *(guessed)*	
-checklist	F1	unlisted	-	Cadeia de 4 máquinas: Prensa, Cortadora, Montadora de Motores, Montadora de Esteiras	
-checklist	F2	unlisted	-	Compra com custo duplo, em x1, x10 e MAX, mostrando o efeito na produção antes de comprar	
-checklist	F3	unlisted	-	Venda automática dos parafusos e toque que ajuda no começo	
-checklist	F4	unlisted	-	Marcos por total já obtido, que não cai ao gastar máquinas, multiplicando a produção *(guessed)*	
-checklist	F5	unlisted	-	2 setores com 3 missões cada, barra de progresso e bônus	
-checklist	F6	unlisted	-	Workers: contratar e alocar operadores (+10% de produção) e técnicos (+4% de velocidade) (thin stand-in)	
-checklist	F7	unlisted	-	Salvamento local e ganhos enquanto o jogo está fechado *(guessed)*	
-checklist	S1	unlisted	-	cadeia de máquinas · in the slice	
-checklist	S2	unlisted	-	setores e missões · in the slice *(guessed)*	
-checklist	S3	unlisted	-	workers · thin stand-in	
-checklist	M1	unlisted	-	Você vê uma Prensa de Parafusos já funcionando.	
-checklist	M2	unlisted	-	Tocar nela solta parafusos, que são vendidos sozinhos, e as moedas sobem.	
-checklist	M3	unlisted	-	Em poucos toques dá para comprar a segunda prensa, e a taxa por segundo salta.	
-checklist	M4	unlisted	-	O card cinza da Cortadora de Engrenagens mostra quanto falta.	
-checklist	M5	unlisted	-	Ao ser liberada, ela começa a fabricar prensas sozinha: é aí que a cadeia aparece.	
-checklist	M6	unlisted	-	*(guessed)*	
-checklist	C1	unlisted	-	Por volta de 3 minutos, só comprar prensas deixa de compensar.	
-checklist	C2	unlisted	-	Subir na cadeia custa prensas, então uma compra grande demais derruba a produção por um tempo.	
-checklist	C3	unlisted	-	Nunca se perde o jogo; o erro custa tempo.	
-checklist	C4	unlisted	-	*(provisional)*	
-not_assessed	scripted run	the run did not finish (one-shot-run.sh exit 0, no done row)
+checklist	L1	pass	evidence/play.png	Look: cartoon industrial premium. Painéis azul-marinho com moldura grossa azul-metálica, chanfros e rebites; botões verdes, moedas douradas, progresso verde ou amarelo, alerta vermelho. Assinatura: a unidade produzida sai do card de cima e cai no de baixo *(guessed)*. Tudo desenhado, sem emoji nem círculos simples.	painéis, botões, cores, arte e a prensa caindo da cortadora para o card de baixo
+checklist	L2	pass	evidence/figures.png	References: `prototipo.png` (tela de produção), `alocation-screen.png` (workers), `items.png` (arte das máquinas), fontes Archivo Black e Barlow Condensed, tudo do projeto Unity da própria pessoa. AdVenture Communist (a cadeia).	máquinas, retratos e fontes do projeto Unity
+checklist	L3	pass	evidence/play.png	View: 2D · Camera: fixa, vertical 9:16, centralizada no PC	2D, fixa, 9:16; centralizada em figures.png
+checklist	L4	pass	evidence/play.png	Texto do jogo: português *(guessed)*	textos em português
+checklist	F1	noevidence	evidence/win.png	Cadeia de 4 máquinas: Prensa, Cortadora, Montadora de Motores, Montadora de Esteiras	partida roteirizada usou as 4 máquinas até a vitória
+checklist	F2	pass	evidence/play.png	Compra com custo duplo, em x1, x10 e MAX, mostrando o efeito na produção antes de comprar	compra em MAX com moedas e prensas, e a queda nas vendas mostrada antes; x1 e x10 index.html:205
+checklist	F3	pass	evidence/play.png	Venda automática dos parafusos e toque que ajuda no começo	12 toques e venda automática na partida roteirizada
+checklist	F4	pass	evidence/play.png	Marcos por total já obtido, que não cai ao gastar máquinas, multiplicando a produção *(guessed)*	total 47 com 26 em mãos; produção dobrada pelo marco de 25
+checklist	F5	noevidence	evidence/win.png	2 setores com 3 missões cada, barra de progresso e bônus	os 2 setores completados na partida roteirizada
+checklist	F6	noevidence	evidence/workers.png	Workers: contratar e alocar operadores (+10% de produção) e técnicos (+4% de velocidade) (thin stand-in)	contratados, alocados e removidos por clique; +10% e +4%
+checklist	F7	pass	index.html:271	Salvamento local e ganhos enquanto o jogo está fechado *(guessed)*	lido no código; as checagens desligam o salvamento, então não foi visto rodando
+checklist	S1	noevidence	evidence/win.png	cadeia de máquinas · in the slice	cadeia completa na partida roteirizada
+checklist	S2	noevidence	evidence/win.png	setores e missões · in the slice *(guessed)*	missões dos 2 setores completadas
+checklist	S3	noevidence	evidence/workers.png	workers · thin stand-in	contratar e alocar
+checklist	M1	pass	evidence/play.png	Você vê uma Prensa de Parafusos já funcionando.	prensa produzindo 1,0/s
+checklist	M2	pass	evidence/play.png	Tocar nela solta parafusos, que são vendidos sozinhos, e as moedas sobem.	toques e vendas renderam moedas
+checklist	M3	pass	evidence/play.png	Em poucos toques dá para comprar a segunda prensa, e a taxa por segundo salta.	custa 10 moedas; Vendas 1,0 para 2,0/s no card
+checklist	M4	pass	evidence/play.png	O card cinza da Cortadora de Engrenagens mostra quanto falta.	1 / 12
+checklist	M5	pass	evidence/play.png	Ao ser liberada, ela começa a fabricar prensas sozinha: é aí que a cadeia aparece *(guessed)*.	cortadora fabricando 0,6 prensa/s
+checklist	C1	not_assessed	-	Por volta de 3 minutos, só comprar prensas deixa de compensar.	o ritmo só aparece jogando
+checklist	C2	pass	evidence/play.png	Subir na cadeia custa prensas, então uma compra grande demais derruba a produção por um tempo.	comprar cortadoras derruba as vendas de 52,7 para 4,7/s; repõe em 24s
+checklist	C3	pass	index.html:484	Nunca se perde o jogo; o erro custa tempo *(provisional)*.	não há tela de derrota
+browser	HeadlessChrome/159.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	42px "Barlow Condensed", sans-serif	tabular	0
+digits	log	50px "Archivo Black", sans-serif	tabular	0
+digits	log	34px "Archivo Black", sans-serif	tabular	0
+digits	log	32px "Barlow Condensed", sans-serif	proportional	6.4
+digits	log	36px "Barlow Condensed", sans-serif	proportional	7.2
+digits	log	40px "Barlow Condensed", sans-serif	proportional	8
+digits	log	38px "Archivo Black", sans-serif	tabular	0
+digits	log	30px "Barlow Condensed", sans-serif	proportional	6
+digits	log	40px "Archivo Black", sans-serif	tabular	0
+digits	log	34px "Barlow Condensed", sans-serif	proportional	6.8
+digits	log	46px "Archivo Black", sans-serif	tabular	0
+measure	step-time	play	0.009	2.000	6852
+lane	play	stop	114.2	1759
+uncaught	play	0
+text	play	canvas	486,19,544,36	25.3	18.75	inside	1,81K
+text	play	canvas	645,21,740,33	21.4	8.19	inside	+52,7 moedas/s
+text	play	canvas	461,58,656,78	24.2	17.48	inside	PRODUÇÃO BÁSICA
+text	play	canvas	775,62,814,74	21.4	7.05	inside	Setor 1
+text	play	canvas	625,88,655,96	16.9	18.82	inside	39%
+text	play	canvas	500,116,576,127	16.9	14.70	inside	Vender parafusos
+text	play	canvas	500,131,548,141	16.9	9.75	inside	2,65K / 3K
+text	play	canvas	622,116,696,125	16.9	14.70	inside	Obter cortadoras
+text	play	canvas	622,131,649,140	16.9	9.75	inside	3 / 10
+text	play	canvas	744,116,824,125	16.9	14.68	inside	Contratar workers
+text	play	canvas	745,131,766,140	16.9	9.75	inside	0 / 2
+text	play	canvas	456,184,554,199	22.5	9.99	inside	Comprar por vez
+text	play	canvas	551,228,763,241	23.6	10.13	inside	Montadora de Esteiras
+text	play	canvas	550,253,684,265	21.4	7.52	inside	Abre no Setor Mecânico
+text	play	canvas	550,275,733,288	18.6	6.74	inside	Complete as 3 missões do setor atual
+text	play	canvas	551,329,762,341	23.6	10.13	inside	Montadora de Motores
+text	play	canvas	550,354,684,365	21.4	7.52	inside	Abre no Setor Mecânico
+text	play	canvas	550,375,733,388	18.6	6.76	inside	Complete as 3 missões do setor atual
+text	play	canvas	493,490,502,501	20.3	18.82	inside	3
+text	play	canvas	549,424,758,438	20.3	16.37	inside	Cortadora de Engrenagens
+text	play	canvas	787,424,818,437	21.4	5.87	inside	0,6/s
+text	play	canvas	629,444,743,452	15.8	16.57	inside	Marco: 3 / 25 obtidas → ×2
+text	play	canvas	488,591,507,601	20.3	18.82	inside	26
+text	play	canvas	549,524,709,535	20.3	18.82	inside	Prensa de Parafusos
+text	play	canvas	780,524,818,537	21.4	5.87	inside	52,7/s
+text	play	canvas	623,544,749,552	15.8	12.54	inside	Marco: 47 / 100 obtidas → ×2
+text	play	canvas	759,623,785,632	16.9	8.33	inside	Venda
+text	play	canvas	759,635,808,644	16.9	9.61	inside	automática
+text	play	canvas	507,676,606,693	21.4	15.98	inside	PRODUÇÃO
+text	play	canvas	703,679,792,690	21.4	18.82	inside	WORKERS
+text	play	canvas	629,186,648,196	20.3	18.47	inside	x1
+text	play	canvas	702,186,731,196	20.3	18.82	inside	x10
+text	play	canvas	777,186,812,196	20.3	18.62	inside	MAX
+text	play	canvas	556,586,649,595	16.9	17.53	inside	COMPRAR 15
+text	play	canvas	771,585,817,598	20.8	18.23	inside	1,64K
+text	play	canvas	556,485,640,494	16.9	18.41	inside	COMPRAR 2
+text	play	canvas	787,484,817,495	20.8	18.82	inside	427
+text	play	canvas	733,484,753,495	20.8	18.82	inside	24
+text	play	canvas	550,561,657,571	17.4	8.16	inside	Vendas 52,7 → 82,7/s
+text	play	canvas	550,460,651,470	17.4	5.04	inside	Vendas 52,7 → 4,7/s
+text	play	canvas	663,460,726,471	17.4	8.24	inside	repõe em 24s
+screen	play	drawn
+shot	play	prototypes/tiny-factory-empire/evidence/play.png
+responds	changed	22
